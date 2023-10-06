@@ -600,6 +600,11 @@ typedef NS_ENUM(NSInteger, PSWebSocketDriverState) {
             
             if(!frame->control && _frames.count > 0) {
                 _initialFrame = [_frames lastObject];
+                if (_initialFrame == NULL) {
+                    NSLog(@"PSWebSocketDriver/readBytes/PSWebSocketDriverStateFrameHeader/_initialFrame is NULL!");
+                    return -1;
+                }
+
                 frame->opcode = _initialFrame->opcode;
                 frame->buffer = _initialFrame->buffer;
             } else {
@@ -665,6 +670,15 @@ typedef NS_ENUM(NSInteger, PSWebSocketDriverState) {
             
             // get current frame
             PSWebSocketFrame *frame = [_frames lastObject];
+            if (frame == NULL) {
+                NSLog(@"PSWebSocketDriver/readBytes/frame is NULL!");
+                return -1;
+            }
+            
+            if (_initialFrame == NULL) {
+                NSLog(@"PSWebSocketDriver/readBytes/PSWebSocketDriverStateFramePayload/_initialFrame is NULL!");
+                //return -1;
+            }
             
             NSUInteger consumeLength = MIN(frame->payloadRemainingLength, maxLength);
             NSUInteger offset = frame->buffer.length;
@@ -679,7 +693,14 @@ typedef NS_ENUM(NSInteger, PSWebSocketDriverState) {
             }
             
             // inflate if necessary
-            if(_pmdEnabled && !frame->control && (frame->rsv1 || _initialFrame->rsv1)) {
+            if( _pmdEnabled &&
+                !frame->control && 
+                    (   frame->rsv1 || 
+                        (   _initialFrame != NULL &&
+                            _initialFrame->rsv1
+                        )
+                    )
+              ) {
                 // reset inflater if we need to
                 if((_pmdClientNoContextTakeover && _mode == PSWebSocketModeServer) ||
                    (_pmdServerNoContextTakeover && _mode == PSWebSocketModeClient)) {
